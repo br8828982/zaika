@@ -1,3 +1,4 @@
+
 name: Android APK
 
 on:
@@ -33,15 +34,9 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        run: yes | sdkmanager --licenses > /dev/null; sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      # The Gradle wrapper jar is a binary and cannot travel through the
-      # text-only one-approval snapshot push, so CI generates the wrapper
-      # (Gradle 8.13, matching gradle/wrapper/gradle-wrapper.properties).
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -50,10 +45,6 @@ jobs:
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.13
 
-      # Stable debug signing: without this, every CI run creates a fresh
-      # debug keystore and the phone refuses to upgrade-install the APK.
-      # One-time setup (see README): create a debug keystore, base64 it,
-      # and save it as the DEBUG_KEYSTORE_BASE64 repository secret.
       - name: Restore stable debug keystore (optional secret)
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
@@ -64,7 +55,6 @@ jobs:
             echo "Stable debug keystore restored."
           else
             echo "No DEBUG_KEYSTORE_BASE64 secret set; using a fresh CI debug keystore."
-            echo "Upgrade installs may be refused until the secret is configured (see README)."
           fi
 
       - name: Unit tests
@@ -83,4 +73,3 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
           if-no-files-found: error
-          
