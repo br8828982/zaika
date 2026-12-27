@@ -1,6 +1,7 @@
 package com.zaika.app.data
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -89,6 +90,7 @@ class ApiException(val code: String, message: String, val httpStatus: Int = 0) :
     Exception(message)
 
 object ApiFactory {
+    @OptIn(ExperimentalSerializationApi::class)
     val json: Json = Json {
         ignoreUnknownKeys = true
         isLenient = true

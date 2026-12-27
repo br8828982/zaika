@@ -192,8 +192,8 @@ private fun StepperButton(
 fun ZaikaChip(
     label: String,
     selected: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
     val tokens = LocalZaikaTokens.current
     Box(
