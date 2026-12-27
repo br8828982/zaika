@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zaika_maroon">#7F1D2D</color>
+    <color name="zaika_maroon_dark">#5F1421</color>
+    <color name="zaika_amber">#F59E0B</color>
+    <color name="zaika_cream">#FFF8F0</color>
+    <color name="ic_launcher_background">#7F1D2D</color>
+</resources>

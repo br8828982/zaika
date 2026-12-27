@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original Zaika mark: amber bowl arc with a bold Z steam stroke on maroon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M38,34 L70,34 L44,62 L70,62"
+        android:strokeWidth="8"
+        android:strokeColor="#F59E0B"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+    <path
+        android:pathData="M28,74 Q54,88 80,74"
+        android:strokeWidth="7"
+        android:strokeColor="#FFF8F0"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+</vector>

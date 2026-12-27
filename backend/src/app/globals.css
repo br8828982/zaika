@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@theme {
+  --color-zaika: #7f1d2d;
+  --color-zaika-dark: #5f1421;
+  --color-amber-brand: #f59e0b;
+  --color-cream: #fff8f0;
+}
+body { background: #fff8f0; color: #1c1917; font-family: ui-sans-serif, system-ui, sans-serif; }

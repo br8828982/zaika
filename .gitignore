@@ -1,0 +1,28 @@
+# Secrets / local config — never commit
+.env
+**/.env
+*.keystore
+*.jks
+local.properties
+
+# Backend
+backend/node_modules/
+backend/.next/
+backend/.pg/
+backend/.pg.log
+backend/app.log
+backend/src/generated/
+*.log
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+.gradle/
+build/
+
+# OS / editors
+.DS_Store
+.idea/
+*.iml
