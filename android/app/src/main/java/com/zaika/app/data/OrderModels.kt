@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 data class AddressDto(
     val id: String,
-    val label: String = "Home",
+    val label: String = "HOME",
     val receiverName: String = "",
     val receiverMobile: String = "",
     val flat: String = "",
@@ -60,7 +60,7 @@ data class AddressBody(
 )
 
 fun AddressDto.toBody(isDefault: Boolean = this.isDefault): AddressBody = AddressBody(
-    label = label, receiverName = receiverName, receiverMobile = receiverMobile,
+    label = label.trim().uppercase(), receiverName = receiverName, receiverMobile = receiverMobile,
     flat = flat, building = building, landmark = landmark, area = area,
     city = city, state = state, pinCode = pinCode,
     latitude = latitude, longitude = longitude,
@@ -431,3 +431,11 @@ data class RiderEarnings(
     val todayEarningsPaise: Int = 0,
     val recent: List<RiderEarning> = emptyList()
 )
+
+/** Backend label enum is uppercase (HOME/WORK/OTHER); display title-case. */
+fun addressLabelDisplay(label: String): String = when (label.trim().uppercase()) {
+    "HOME" -> "Home"
+    "WORK" -> "Work"
+    "OTHER" -> "Other"
+    else -> label
+}

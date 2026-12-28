@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.zaika.app.data.addressLabelDisplay
 import com.zaika.app.data.AddressDto
 import com.zaika.app.data.formatPaise
 import com.zaika.app.ui.AppViewModel
@@ -271,7 +272,7 @@ fun CheckoutScreen(
                     }
                     if (addingNew) {
                         Spacer(Modifier.height(ZaikaSpacing.md))
-                        AddressFormFields(form = newAddressForm)
+                        AddressFormFields(form = newAddressForm, initialLocation = state.pickedLocation)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = saveNewAddress,
@@ -512,7 +513,7 @@ private fun AddressSelectCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    address.label,
+                    addressLabelDisplay(address.label),
                     style = MaterialTheme.typography.titleMedium,
                     color = tokens.textPrimary,
                     fontWeight = FontWeight.Bold

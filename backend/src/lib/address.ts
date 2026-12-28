@@ -2,7 +2,10 @@ import { z } from "zod";
 
 // Shared address input (saved addresses + inline checkout address).
 export const addressInput = z.object({
-  label: z.enum(["HOME", "WORK", "OTHER"]).default("HOME"),
+  label: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().toUpperCase() : v),
+    z.enum(["HOME", "WORK", "OTHER"]).default("HOME"),
+  ),
   receiverName: z.string().trim().min(1).max(80),
   receiverMobile: z.string().regex(/^\+91[6-9]\d{9}$/, "Enter a valid +91 mobile number"),
   flat: z.string().trim().min(1).max(120),

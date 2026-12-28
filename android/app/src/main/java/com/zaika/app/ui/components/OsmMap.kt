@@ -80,7 +80,7 @@ private suspend fun fetchOsrmRoute(from: LatLng, to: LatLng): List<GeoPoint>? =
                 "?overview=full&geometries=geojson"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "Zaika/0.2 (Android)")
+                .header("User-Agent", "Zaika/0.2.1 (Android)")
                 .build()
             osrmClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
@@ -161,7 +161,7 @@ fun OsmMap(
 
     val mapView = remember {
         val config = Configuration.getInstance()
-        config.userAgentValue = "Zaika/0.2 (Android)"
+        config.userAgentValue = "Zaika/0.2.1 (Android)"
         val basePath = File(context.cacheDir, "osmdroid")
         config.osmdroidBasePath = basePath
         config.osmdroidTileCache = File(basePath, "tiles")

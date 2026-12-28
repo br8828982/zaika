@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.zaika.app.data.addressLabelDisplay
 import com.zaika.app.data.AddressDto
 import com.zaika.app.ui.AppViewModel
 import com.zaika.app.ui.UiState
@@ -154,7 +155,7 @@ fun AddressesScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Delete this address?") },
-            text = { Text("${address.label} — ${address.summaryLine()}") },
+            text = { Text("${addressLabelDisplay(address.label)} — ${address.summaryLine()}") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -195,7 +196,7 @@ private fun AddressCard(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        address.label,
+                        addressLabelDisplay(address.label),
                         style = MaterialTheme.typography.titleMedium,
                         color = tokens.textPrimary,
                         fontWeight = FontWeight.Bold

@@ -68,6 +68,21 @@ import com.zaika.app.ui.theme.ZaikaColors
 import com.zaika.app.ui.theme.ZaikaRadius
 import com.zaika.app.ui.theme.ZaikaSpacing
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableStateOf
+import com.zaika.app.data.Nominatim
+import com.zaika.app.data.PickedLocation
+import com.zaika.app.data.addressLabelDisplay
+import com.zaika.app.ui.components.LatLng
+import com.zaika.app.ui.components.LocationPickerDialog
+import com.zaika.app.ui.components.rememberDeviceLocation
 
 private val SearchHints = listOf("biryani", "momos", "pizza", "thali", "rolls", "desserts")
 
@@ -86,7 +101,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(bottom = 150.dp)
     ) {
         item {
-            HomeHeader(state, onProfileClick)
+            HomeHeader(state, viewModel, onProfileClick)
             SearchBarRow(state, viewModel, onSearchClick)
             Spacer(Modifier.height(ZaikaSpacing.md))
         }
@@ -165,8 +180,15 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(state: UiState, onProfileClick: () -> Unit) {
+private fun HomeHeader(
+    state: UiState,
+    viewModel: AppViewModel,
+    onProfileClick: () -> Unit
+) {
     val tokens = LocalZaikaTokens.current
+    var showLocationSheet by remember { mutableStateOf(false) }
+    var showMapPicker by remember { mutableStateOf(false) }
+    val picked = state.pickedLocation
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -181,10 +203,16 @@ private fun HomeHeader(state: UiState, onProfileClick: () -> Unit) {
             tint = tokens.primary, modifier = Modifier.size(26.dp)
         )
         Spacer(Modifier.width(6.dp))
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(ZaikaRadius.button))
+                .clickable { showLocationSheet = true }
+                .padding(vertical = 2.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Deliver to",
+                    picked?.title ?: "Deliver to",
                     style = MaterialTheme.typography.titleMedium,
                     color = tokens.textPrimary,
                     fontWeight = FontWeight.ExtraBold
@@ -195,7 +223,7 @@ private fun HomeHeader(state: UiState, onProfileClick: () -> Unit) {
                 )
             }
             Text(
-                "Set your location at checkout",
+                picked?.addressLine ?: "Tap to set your delivery location",
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.textSecondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -221,6 +249,231 @@ private fun HomeHeader(state: UiState, onProfileClick: () -> Unit) {
                     tint = tokens.textSecondary, modifier = Modifier.size(28.dp)
                 )
             }
+        }
+    }
+
+    if (showLocationSheet) {
+        LocationSheet(
+            state = state,
+            viewModel = viewModel,
+            onDismiss = { showLocationSheet = false },
+            onPickOnMap = {
+                showLocationSheet = false
+                showMapPicker = true
+            },
+            onChosen = { location ->
+                viewModel.setPickedLocation(location)
+                showLocationSheet = false
+            }
+        )
+    }
+    if (showMapPicker) {
+        val lat = picked?.latitude
+        val lng = picked?.longitude
+        LocationPickerDialog(
+            initial = if (lat != null && lng != null) LatLng(lat, lng) else null,
+            onDismiss = { showMapPicker = false },
+            onConfirm = { location ->
+                viewModel.setPickedLocation(location)
+                showMapPicker = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocationSheet(
+    state: UiState,
+    viewModel: AppViewModel,
+    onDismiss: () -> Unit,
+    onPickOnMap: () -> Unit,
+    onChosen: (PickedLocation) -> Unit
+) {
+    val tokens = LocalZaikaTokens.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var gpsRequested by remember { mutableStateOf(false) }
+    var gpsBusy by remember { mutableStateOf(false) }
+    val deviceLocation = rememberDeviceLocation(active = gpsRequested)
+
+    LaunchedEffect(Unit) {
+        if (state.isLoggedIn) viewModel.loadAddresses(silent = true)
+    }
+    LaunchedEffect(deviceLocation.fix, gpsRequested) {
+        val fix = deviceLocation.fix
+        if (gpsRequested && fix != null && !gpsBusy) {
+            gpsBusy = true
+            val geocoded = Nominatim.reverse(fix.lat, fix.lng)
+            onChosen(
+                geocoded ?: PickedLocation(
+                    latitude = fix.lat,
+                    longitude = fix.lng,
+                    title = "Current location",
+                    addressLine = String.format("%.5f, %.5f", fix.lat, fix.lng)
+                )
+            )
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = tokens.surface,
+        shape = RoundedCornerShape(topStart = ZaikaRadius.sheet, topEnd = ZaikaRadius.sheet)
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ZaikaSpacing.screenPadding)
+                .padding(bottom = 28.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Choose delivery location",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = tokens.textPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(tokens.surfaceVariant)
+                        .clickable { onDismiss() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Close, contentDescription = "Close",
+                        tint = tokens.textPrimary, modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(ZaikaSpacing.md))
+
+            LocationOptionRow(
+                icon = { tint ->
+                    Icon(
+                        Icons.Filled.MyLocation, contentDescription = null,
+                        tint = tint, modifier = Modifier.size(22.dp)
+                    )
+                },
+                title = "Use current location",
+                subtitle = when {
+                    gpsBusy -> "Finding your address…"
+                    gpsRequested -> deviceLocation.statusText
+                    else -> "Using your phone's GPS"
+                },
+                onClick = {
+                    gpsRequested = true
+                    if (!deviceLocation.permissionGranted) {
+                        deviceLocation.requestPermission()
+                    }
+                }
+            )
+            LocationOptionRow(
+                icon = { tint ->
+                    Icon(
+                        Icons.Filled.Place, contentDescription = null,
+                        tint = tint, modifier = Modifier.size(22.dp)
+                    )
+                },
+                title = "Pick on map",
+                subtitle = "Move the pin to your exact spot",
+                onClick = onPickOnMap
+            )
+
+            if (state.isLoggedIn && state.addresses.isNotEmpty()) {
+                Spacer(Modifier.height(ZaikaSpacing.md))
+                Text(
+                    "Saved addresses",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = tokens.textSecondary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(6.dp))
+                state.addresses.forEach { address ->
+                    LocationOptionRow(
+                        icon = { tint ->
+                            Icon(
+                                when (address.label.uppercase()) {
+                                    "HOME" -> Icons.Filled.Home
+                                    "WORK" -> Icons.Filled.Work
+                                    else -> Icons.Filled.Place
+                                },
+                                contentDescription = null,
+                                tint = tint, modifier = Modifier.size(22.dp)
+                            )
+                        },
+                        title = addressLabelDisplay(address.label),
+                        subtitle = address.summaryLine(),
+                        onClick = {
+                            onChosen(
+                                PickedLocation(
+                                    latitude = address.latitude,
+                                    longitude = address.longitude,
+                                    title = addressLabelDisplay(address.label),
+                                    addressLine = address.summaryLine(),
+                                    area = address.area,
+                                    city = address.city,
+                                    state = address.state,
+                                    pinCode = address.pinCode
+                                )
+                            )
+                        }
+                    )
+                }
+            } else if (!state.isLoggedIn) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Login to see your saved Home / Work addresses here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationOptionRow(
+    icon: @Composable (Color) -> Unit,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    val tokens = LocalZaikaTokens.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(ZaikaRadius.card))
+            .clickable { onClick() }
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(tokens.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            icon(tokens.primary)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.textPrimary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.textSecondary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

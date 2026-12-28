@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.zaika.app.data.AddressBody
 import com.zaika.app.data.AddressDto
 import com.zaika.app.data.CheckoutAddressBody
+import com.zaika.app.data.PickedLocation
 import com.zaika.app.ui.theme.LocalZaikaTokens
 import com.zaika.app.ui.theme.ZaikaSpacing
 
@@ -38,7 +40,7 @@ import com.zaika.app.ui.theme.ZaikaSpacing
  * screen. Coordinates come only from a real GPS fix (optional).
  */
 class AddressFormState(existing: AddressDto? = null) {
-    var label by mutableStateOf(existing?.label ?: "Home")
+    var label by mutableStateOf(existing?.label?.trim()?.uppercase() ?: "HOME")
     var receiverName by mutableStateOf(existing?.receiverName ?: "")
     var receiverMobile by mutableStateOf(
         existing?.receiverMobile?.filter { it.isDigit() }?.takeLast(10) ?: ""
@@ -54,6 +56,26 @@ class AddressFormState(existing: AddressDto? = null) {
     var isDefault by mutableStateOf(existing?.isDefault ?: false)
     var latitude by mutableStateOf(existing?.latitude)
     var longitude by mutableStateOf(existing?.longitude)
+    var pickedAddressLine by mutableStateOf<String?>(null)
+
+    /** Attach a map/GPS-picked point and pre-fill address parts. */
+    fun applyPickedLocation(location: PickedLocation, overwriteParts: Boolean) {
+        latitude = location.latitude
+        longitude = location.longitude
+        pickedAddressLine = location.addressLine
+        if (location.area.isNotBlank() && (overwriteParts || area.isBlank())) {
+            area = location.area
+        }
+        if (location.city.isNotBlank() && (overwriteParts || city.isBlank())) {
+            city = location.city
+        }
+        if (location.state.isNotBlank() && (overwriteParts || state.isBlank())) {
+            state = location.state
+        }
+        if (location.pinCode.length == 6 && (overwriteParts || pinCode.isBlank())) {
+            pinCode = location.pinCode
+        }
+    }
 
     val isValid: Boolean
         get() = label.isNotBlank() &&
@@ -79,7 +101,7 @@ class AddressFormState(existing: AddressDto? = null) {
     private fun fullMobile(): String = "+91$receiverMobile"
 
     fun toBody(): AddressBody = AddressBody(
-        label = label.trim(),
+        label = label.trim().uppercase(),
         receiverName = receiverName.trim(),
         receiverMobile = fullMobile(),
         flat = flat.trim(),
@@ -96,7 +118,7 @@ class AddressFormState(existing: AddressDto? = null) {
     )
 
     fun toCheckoutBody(save: Boolean): CheckoutAddressBody = CheckoutAddressBody(
-        label = label.trim(),
+        label = label.trim().uppercase(),
         receiverName = receiverName.trim(),
         receiverMobile = fullMobile(),
         flat = flat.trim(),
@@ -122,11 +144,21 @@ fun rememberAddressForm(existing: AddressDto? = null): AddressFormState =
 fun AddressFormFields(
     form: AddressFormState,
     showDefaultToggle: Boolean = true,
+    initialLocation: PickedLocation? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalZaikaTokens.current
     var gpsRequested by remember { mutableStateOf(false) }
+    var showMapPicker by remember { mutableStateOf(false) }
     val location = rememberDeviceLocation(active = gpsRequested)
+
+    // Reuse the home-screen picked location's coordinates/parts.
+    LaunchedEffect(initialLocation) {
+        val picked = initialLocation
+        if (picked != null && form.latitude == null && picked.latitude != null) {
+            form.applyPickedLocation(picked, overwriteParts = false)
+        }
+    }
 
     LaunchedEffect(location.fix) {
         val fix = location.fix
@@ -138,12 +170,13 @@ fun AddressFormFields(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Home", "Work", "Other").forEach { option ->
-                ZaikaChip(
-                    label = option,
-                    selected = form.label == option
-                ) { form.label = option }
-            }
+            listOf("HOME" to "Home", "WORK" to "Work", "OTHER" to "Other")
+                .forEach { (value, display) ->
+                    ZaikaChip(
+                        label = display,
+                        selected = form.label == value
+                    ) { form.label = value }
+                }
         }
         Spacer(Modifier.height(ZaikaSpacing.md))
         ZaikaTextField("Receiver name", form.receiverName, { form.receiverName = it })
@@ -186,27 +219,58 @@ fun AddressFormFields(
         )
         Spacer(Modifier.height(ZaikaSpacing.md))
 
-        OutlinedButton(
-            onClick = {
-                gpsRequested = true
-                if (!location.permissionGranted) location.requestPermission()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(
-                Icons.Filled.MyLocation, contentDescription = null,
-                tint = tokens.primary, modifier = Modifier.size(18.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { showMapPicker = true },
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    Icons.Filled.LocationOn, contentDescription = null,
+                    tint = tokens.primary, modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Pick on map")
+            }
+            OutlinedButton(
+                onClick = {
+                    gpsRequested = true
+                    if (!location.permissionGranted) location.requestPermission()
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    Icons.Filled.MyLocation, contentDescription = null,
+                    tint = tokens.primary, modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Use GPS")
+            }
+        }
+        if (showMapPicker) {
+            val formLat = form.latitude
+            val formLng = form.longitude
+            LocationPickerDialog(
+                initial = if (formLat != null && formLng != null) {
+                    LatLng(formLat, formLng)
+                } else {
+                    null
+                },
+                onDismiss = { showMapPicker = false },
+                onConfirm = { picked ->
+                    form.applyPickedLocation(picked, overwriteParts = true)
+                    showMapPicker = false
+                }
             )
-            Spacer(Modifier.width(8.dp))
-            Text("Use current location (GPS)")
         }
         val lat = form.latitude
         val lng = form.longitude
         Spacer(Modifier.height(6.dp))
         Text(
             when {
+                form.pickedAddressLine != null ->
+                    "Location pinned: ${form.pickedAddressLine}"
                 lat != null && lng != null ->
-                    "GPS coordinates attached: ${String.format("%.5f", lat)}, " +
+                    "Coordinates attached: ${String.format("%.5f", lat)}, " +
                         String.format("%.5f", lng)
                 gpsRequested -> location.statusText
                 else -> "Optional — helps the rider find you on the map."

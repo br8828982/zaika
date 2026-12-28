@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.zaika.app.data.PickedLocation
 import com.zaika.app.data.AddCartItemBody
 import com.zaika.app.data.AddressBody
 import com.zaika.app.data.AddressDto
@@ -71,6 +72,7 @@ data class UiState(
     val userRole: String? = null,
     val isLoggedIn: Boolean = false,
     val vegMode: Boolean = false,
+    val pickedLocation: PickedLocation? = null,
     val homeLoading: Boolean = false,
     val homeError: String? = null,
     val banners: List<BannerDto> = emptyList(),
@@ -171,6 +173,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     userRole = prefs.userRole,
                     isLoggedIn = prefs.accessToken != null,
                     vegMode = prefs.vegMode,
+                    pickedLocation = prefs.pickedLocation,
                     recentSearches = prefs.recentSearches
                 )
             }
@@ -189,6 +192,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         darkTheme = prefs.darkTheme,
                         vegMode = prefs.vegMode,
+                        pickedLocation = prefs.pickedLocation,
                         recentSearches = prefs.recentSearches
                     )
                 }
@@ -233,6 +237,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDarkTheme(value: Boolean) {
         viewModelScope.launch { store.setDarkTheme(value) }
+    }
+
+    fun setPickedLocation(location: PickedLocation) {
+        _state.update { it.copy(pickedLocation = location) }
+        viewModelScope.launch { store.setPickedLocation(location) }
     }
 
     fun setVegMode(value: Boolean) {
