@@ -84,6 +84,195 @@ interface ZaikaApi {
         @Header("Authorization") auth: String,
         @Body body: QuoteBody
     ): QuoteResponse
+
+    // ---- Addresses ----
+    // Mutation endpoints whose response shape is not part of the contract
+    // return Unit: Retrofit discards any body, errors still throw.
+
+    @GET("api/v1/addresses")
+    suspend fun addresses(@Header("Authorization") auth: String): AddressesResponse
+
+    @POST("api/v1/addresses")
+    suspend fun createAddress(
+        @Header("Authorization") auth: String,
+        @Body body: AddressBody
+    ): Unit
+
+    @PATCH("api/v1/addresses/{id}")
+    suspend fun patchAddress(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: AddressBody
+    ): Unit
+
+    @DELETE("api/v1/addresses/{id}")
+    suspend fun deleteAddress(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String
+    ): Unit
+
+    // ---- Orders ----
+
+    @POST("api/v1/orders")
+    suspend fun placeOrder(
+        @Header("Authorization") auth: String,
+        @Body body: PlaceOrderBody
+    ): OrderDetailResponse
+
+    @GET("api/v1/orders")
+    suspend fun orders(
+        @Header("Authorization") auth: String,
+        @Query("scope") scope: String
+    ): OrdersResponse
+
+    @GET("api/v1/orders/{id}")
+    suspend fun orderDetail(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String
+    ): OrderDetailResponse
+
+    @POST("api/v1/orders/{id}/cancel")
+    suspend fun cancelOrder(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: CancelOrderBody
+    ): Unit
+
+    @POST("api/v1/orders/{id}/reorder")
+    suspend fun reorder(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String
+    ): ReorderResponse
+
+    @POST("api/v1/orders/{id}/review")
+    suspend fun reviewOrder(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: ReviewBody
+    ): Unit
+
+    // ---- Notifications ----
+
+    @GET("api/v1/notifications")
+    suspend fun notifications(@Header("Authorization") auth: String): NotificationsResponse
+
+    @POST("api/v1/notifications/{id}/read")
+    suspend fun markNotificationRead(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String
+    ): Unit
+
+    @POST("api/v1/notifications/read-all")
+    suspend fun markAllNotificationsRead(@Header("Authorization") auth: String): Unit
+
+    // ---- Partner ----
+
+    @GET("api/v1/partner/restaurants")
+    suspend fun partnerRestaurants(
+        @Header("Authorization") auth: String
+    ): PartnerRestaurantsResponse
+
+    @GET("api/v1/partner/orders")
+    suspend fun partnerOrders(
+        @Header("Authorization") auth: String,
+        @Query("scope") scope: String
+    ): PartnerOrdersResponse
+
+    @POST("api/v1/partner/orders/{id}/accept")
+    suspend fun partnerAccept(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: PartnerAcceptBody
+    ): Unit
+
+    @POST("api/v1/partner/orders/{id}/reject")
+    suspend fun partnerReject(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: PartnerRejectBody
+    ): Unit
+
+    @POST("api/v1/partner/orders/{id}/preparing")
+    suspend fun partnerPreparing(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String
+    ): Unit
+
+    @POST("api/v1/partner/orders/{id}/ready")
+    suspend fun partnerReady(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String
+    ): Unit
+
+    @GET("api/v1/partner/menu")
+    suspend fun partnerMenu(
+        @Header("Authorization") auth: String,
+        @Query("restaurantId") restaurantId: String
+    ): PartnerMenuResponse
+
+    @PATCH("api/v1/partner/menu/items/{id}")
+    suspend fun patchPartnerMenuItem(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: PatchMenuItemBody
+    ): Unit
+
+    @PATCH("api/v1/partner/restaurants/{id}")
+    suspend fun patchPartnerRestaurant(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: PatchPartnerRestaurantBody
+    ): Unit
+
+    @GET("api/v1/partner/stats")
+    suspend fun partnerStats(@Header("Authorization") auth: String): PartnerStats
+
+    // ---- Rider ----
+
+    @GET("api/v1/rider/me")
+    suspend fun riderMe(@Header("Authorization") auth: String): RiderMeResponse
+
+    @POST("api/v1/rider/online")
+    suspend fun riderOnline(
+        @Header("Authorization") auth: String,
+        @Body body: RiderOnlineBody
+    ): Unit
+
+    @GET("api/v1/rider/deliveries/available")
+    suspend fun riderAvailable(
+        @Header("Authorization") auth: String
+    ): RiderDeliveriesResponse
+
+    @GET("api/v1/rider/deliveries/active")
+    suspend fun riderActive(@Header("Authorization") auth: String): RiderActiveResponse
+
+    @POST("api/v1/rider/deliveries/{orderId}/accept")
+    suspend fun riderAccept(
+        @Header("Authorization") auth: String,
+        @Path("orderId") orderId: String
+    ): Unit
+
+    @POST("api/v1/rider/deliveries/{orderId}/picked-up")
+    suspend fun riderPickedUp(
+        @Header("Authorization") auth: String,
+        @Path("orderId") orderId: String
+    ): Unit
+
+    @POST("api/v1/rider/deliveries/{orderId}/delivered")
+    suspend fun riderDelivered(
+        @Header("Authorization") auth: String,
+        @Path("orderId") orderId: String,
+        @Body body: RiderDeliveredBody
+    ): Unit
+
+    @POST("api/v1/rider/location")
+    suspend fun riderLocation(
+        @Header("Authorization") auth: String,
+        @Body body: RiderLocationBody
+    ): Unit
+
+    @GET("api/v1/rider/earnings")
+    suspend fun riderEarnings(@Header("Authorization") auth: String): RiderEarnings
 }
 
 class ApiException(val code: String, message: String, val httpStatus: Int = 0) :

@@ -78,4 +78,9 @@ export async function requireAdmin(req: Request): Promise<User> {
   }
   throw unauthorized("Admin login required");
 }
+export async function requireRole(req: Request, ...roles: string[]): Promise<User> {
+  const user = await requireUser(req);
+  if (!roles.includes(user.role)) throw forbidden(`This needs a ${roles.join(" or ")} account`);
+  return user;
+}
 export const publicUser = (u: User) => ({ id: u.id, role: u.role, name: u.name, email: u.email, mobile: u.mobile, isDemo: u.isDemo });

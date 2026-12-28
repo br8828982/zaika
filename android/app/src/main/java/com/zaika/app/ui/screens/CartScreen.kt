@@ -47,6 +47,7 @@ import com.zaika.app.ui.AppViewModel
 import com.zaika.app.ui.UiState
 import com.zaika.app.ui.components.AddStepper
 import com.zaika.app.ui.components.EmptyState
+import com.zaika.app.ui.components.PrimaryButton
 import com.zaika.app.ui.components.VegMark
 import com.zaika.app.ui.components.ZaikaChip
 import com.zaika.app.ui.theme.LocalZaikaTokens
@@ -59,11 +60,13 @@ fun CartScreen(
     viewModel: AppViewModel,
     onBack: () -> Unit,
     onBrowse: () -> Unit,
+    onCheckout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalZaikaTokens.current
-    var coupon by remember { mutableStateOf("") }
-    var tipPaise by remember { mutableIntStateOf(0) }
+    // Coupon/tip live in the ViewModel so checkout uses exactly these.
+    var coupon by remember(state.couponCode) { mutableStateOf(state.couponCode) }
+    var tipPaise by remember(state.tipPaise) { mutableIntStateOf(state.tipPaise) }
 
     LaunchedEffect(state.cart?.itemCount) {
         if ((state.cart?.itemCount ?: 0) > 0) {
@@ -117,7 +120,8 @@ fun CartScreen(
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 170.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(cart.items, key = { it.id }) { line ->
@@ -209,7 +213,10 @@ fun CartScreen(
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(10.dp))
-                        Button(onClick = { viewModel.loadQuote(coupon.ifBlank { null }, tipPaise) }) {
+                        Button(onClick = {
+                            viewModel.setCouponTip(coupon, tipPaise)
+                            viewModel.loadQuote(coupon.ifBlank { null }, tipPaise)
+                        }) {
                             Text("Apply")
                         }
                     }
@@ -227,6 +234,7 @@ fun CartScreen(
                                 selected = tipPaise == tip
                             ) {
                                 tipPaise = tip
+                                viewModel.setCouponTip(coupon, tip)
                                 viewModel.loadQuote(coupon.ifBlank { null }, tip)
                             }
                         }
@@ -320,18 +328,54 @@ fun CartScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        "Checkout opens in Stage 2",
+                        "Cash on delivery",
                         style = MaterialTheme.typography.titleMedium,
                         color = tokens.textPrimary
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Cart and server-priced bill are live. Placing orders (COD first) " +
-                            "arrives with the customer-core stage — nothing here is faked.",
+                        "Pay the rider when your food arrives. UPI / Razorpay " +
+                            "is awaiting credentials and will appear here once connected.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.textSecondary
                     )
                 }
+            }
+        }
+
+        // Sticky checkout bar.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(tokens.surface)
+                .border(1.dp, tokens.border)
+                .padding(horizontal = ZaikaSpacing.screenPadding, vertical = 12.dp)
+        ) {
+            val total = state.quote?.grandTotalPaise ?: cart.itemsTotalPaise
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        formatPaise(total),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = tokens.textPrimary,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "Cash on delivery",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.textSecondary
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                PrimaryButton(
+                    text = "Proceed to checkout",
+                    enabled = state.quote != null && !state.cartBusy,
+                    onClick = {
+                        viewModel.setCouponTip(coupon, tipPaise)
+                        onCheckout()
+                    },
+                    modifier = Modifier.weight(1.4f)
+                )
             }
         }
     }

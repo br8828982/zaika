@@ -38,6 +38,10 @@ export async function quoteCart(userId: string, couponCode?: string, tipPaise = 
       throw bad("COUPON_MIN_ORDER", `Coupon needs a minimum order of ₹${coupon.minOrderPaise / 100}`);
     const used = await db.couponRedemption.count({ where: { couponId: coupon.id, userId } });
     if (used >= coupon.perUserLimit) throw bad("COUPON_USED", "You have already used this coupon");
+    if (coupon.usageLimit != null) {
+      const totalUsed = await db.couponRedemption.count({ where: { couponId: coupon.id } });
+      if (totalUsed >= coupon.usageLimit) throw bad("COUPON_EXHAUSTED", "This coupon has reached its usage limit");
+    }
     if (coupon.type === "PERCENT") discountPaise = Math.min(Math.floor(itemsTotalPaise * coupon.value / 100), coupon.maxDiscountPaise ?? Infinity);
     else if (coupon.type === "FLAT") discountPaise = Math.min(coupon.value, itemsTotalPaise);
     else if (coupon.type === "FREE_DELIVERY") deliveryFeePaise = 0;

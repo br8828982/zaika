@@ -65,12 +65,18 @@ import androidx.navigation.navArgument
 import coil.compose.AsyncImage
 import com.zaika.app.data.MenuItemDto
 import com.zaika.app.data.formatPaise
+import com.zaika.app.ui.screens.AddressesScreen
 import com.zaika.app.ui.screens.CartScreen
+import com.zaika.app.ui.screens.CheckoutScreen
 import com.zaika.app.ui.screens.CustomiseDishSheet
 import com.zaika.app.ui.screens.HomeScreen
+import com.zaika.app.ui.screens.NotificationsScreen
+import com.zaika.app.ui.screens.OrderTrackingScreen
 import com.zaika.app.ui.screens.OrdersScreen
+import com.zaika.app.ui.screens.PartnerScreen
 import com.zaika.app.ui.screens.ProfileScreen
 import com.zaika.app.ui.screens.RestaurantScreen
+import com.zaika.app.ui.screens.RiderScreen
 import com.zaika.app.ui.screens.SearchScreen
 import com.zaika.app.ui.theme.LocalZaikaTokens
 import com.zaika.app.ui.theme.ZaikaColors
@@ -84,8 +90,15 @@ private object Routes {
     const val ORDERS = "orders"
     const val PROFILE = "profile"
     const val CART = "cart"
+    const val CHECKOUT = "checkout"
+    const val ADDRESSES = "addresses"
+    const val NOTIFICATIONS = "notifications"
+    const val PARTNER = "partner"
+    const val RIDER = "rider"
     const val RESTAURANT = "restaurant/{slug}"
+    const val ORDER = "order/{id}"
     fun restaurant(slug: String) = "restaurant/$slug"
+    fun order(id: String) = "order/$id"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -214,19 +227,84 @@ private fun MainScaffold(state: UiState, viewModel: AppViewModel) {
             composable(Routes.ORDERS) {
                 OrdersScreen(
                     state = state,
+                    viewModel = viewModel,
                     onLoginClick = { goTab(Routes.PROFILE) },
-                    onBrowse = { goTab(Routes.HOME) }
+                    onBrowse = { goTab(Routes.HOME) },
+                    onOrderClick = { id -> navController.navigate(Routes.order(id)) },
+                    onViewCart = { navController.navigate(Routes.CART) }
                 )
             }
             composable(Routes.PROFILE) {
-                ProfileScreen(state = state, viewModel = viewModel)
+                ProfileScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onAddresses = { navController.navigate(Routes.ADDRESSES) },
+                    onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    onPartnerMode = { navController.navigate(Routes.PARTNER) },
+                    onRiderMode = { navController.navigate(Routes.RIDER) }
+                )
             }
             composable(Routes.CART) {
                 CartScreen(
                     state = state,
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
-                    onBrowse = { goTab(Routes.HOME) }
+                    onBrowse = { goTab(Routes.HOME) },
+                    onCheckout = { navController.navigate(Routes.CHECKOUT) }
+                )
+            }
+            composable(Routes.CHECKOUT) {
+                CheckoutScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onLogin = { goTab(Routes.PROFILE) },
+                    onTrackOrder = { id ->
+                        navController.navigate(Routes.order(id)) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                        }
+                    },
+                    onBackHome = { goTab(Routes.HOME) }
+                )
+            }
+            composable(
+                Routes.ORDER,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { entry ->
+                val orderId = entry.arguments?.getString("id").orEmpty()
+                OrderTrackingScreen(
+                    orderId = orderId,
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.ADDRESSES) {
+                AddressesScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.NOTIFICATIONS) {
+                NotificationsScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.PARTNER) {
+                PartnerScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.RIDER) {
+                RiderScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(
@@ -253,8 +331,12 @@ private fun MainScaffold(state: UiState, viewModel: AppViewModel) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val cart = state.cart
+            val browsing = currentRoute == Routes.HOME ||
+                currentRoute == Routes.SEARCH ||
+                currentRoute == Routes.RESTAURANT
+            val onTab = Tabs.any { it.route == currentRoute }
             AnimatedVisibility(
-                visible = cart != null && cart.itemCount > 0 && currentRoute != Routes.CART,
+                visible = cart != null && cart.itemCount > 0 && browsing,
                 enter = slideInVertically(tween(260)) { it } + fadeIn(),
                 exit = slideOutVertically(tween(200)) { it } + fadeOut()
             ) {
@@ -272,11 +354,13 @@ private fun MainScaffold(state: UiState, viewModel: AppViewModel) {
                     )
                 }
             }
-            FloatingBottomNav(
-                currentRoute = currentRoute,
-                cartCount = cart?.itemCount ?: 0,
-                onTab = { goTab(it) }
-            )
+            if (onTab) {
+                FloatingBottomNav(
+                    currentRoute = currentRoute,
+                    activeOrderCount = state.activeOrders.size,
+                    onTab = { goTab(it) }
+                )
+            }
         }
 
         SnackbarHost(
@@ -416,7 +500,7 @@ private fun FloatingCartBar(
 @Composable
 private fun FloatingBottomNav(
     currentRoute: String?,
-    cartCount: Int,
+    activeOrderCount: Int,
     onTab: (String) -> Unit
 ) {
     val tokens = LocalZaikaTokens.current
@@ -450,7 +534,7 @@ private fun FloatingBottomNav(
                             tint = if (selected) tokens.onPrimary else tokens.textSecondary,
                             modifier = Modifier.size(22.dp)
                         )
-                        if (tab.route == Routes.ORDERS && cartCount > 0) {
+                        if (tab.route == Routes.ORDERS && activeOrderCount > 0) {
                             Box(
                                 Modifier
                                     .align(Alignment.TopEnd)
@@ -460,7 +544,7 @@ private fun FloatingBottomNav(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    cartCount.toString(),
+                                    activeOrderCount.toString(),
                                     color = Color(0xFF3B2503),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold

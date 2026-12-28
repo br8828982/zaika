@@ -260,7 +260,7 @@ fun RestaurantScreen(
                                     )
                                 )
                             }
-                            items(dishes, key = { it.id }) { dish ->
+                            items(dishes, key = { dish -> "dish-" + category.id + "-" + dish.id }) { dish ->
                                 DishRow(
                                     dish = dish,
                                     quantity = viewModel.cartQuantityFor(dish.id),
@@ -494,7 +494,7 @@ fun CustomiseDishSheet(
                         color = tokens.textPrimary
                     )
                 }
-                items(dish.variants, key = { it.id }) { variant ->
+                items(dish.variants, key = { "variant-" + it.id }) { variant ->
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -534,7 +534,7 @@ fun CustomiseDishSheet(
                         color = tokens.textPrimary
                     )
                 }
-                items(group.addons, key = { it.id }) { addon ->
+                items(group.addons, key = { addon -> "addon-" + group.id + "-" + addon.id }) { addon ->
                     val checked = addon.id in selectedAddons
                     Row(
                         Modifier

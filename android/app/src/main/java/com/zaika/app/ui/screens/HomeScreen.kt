@@ -211,7 +211,7 @@ private fun HomeHeader(state: UiState, onProfileClick: () -> Unit) {
         ) {
             if (state.isLoggedIn && !state.userName.isNullOrBlank()) {
                 Text(
-                    state.userName.first().uppercase(),
+                    (state.userName.firstOrNull()?.uppercase() ?: "?"),
                     style = MaterialTheme.typography.titleMedium,
                     color = tokens.primary, fontWeight = FontWeight.ExtraBold
                 )
@@ -462,7 +462,7 @@ private fun CategoryTile(
                 )
             } else {
                 Text(
-                    label.first().uppercase(),
+                    (label.firstOrNull()?.uppercase() ?: "?"),
                     style = MaterialTheme.typography.titleLarge,
                     color = tokens.primary, fontWeight = FontWeight.ExtraBold
                 )

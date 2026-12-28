@@ -17,23 +17,48 @@ docs/       Architecture, API contract summary, roadmap
 .github/    CI: unit tests + lint + debug APK on every Android change
 ```
 
-## Stage 1 status (foundation)
+## Stage 2+3 status (full working loop)
 
-- **Backend (built + verified):** full 4-role database schema, OTP auth
-  (admin outbox until an SMS provider is connected), discovery / search /
-  cart / server-priced quote APIs, admin web (login, dashboard counters,
-  OTP outbox, restaurants), clearly labelled demo seed
-  (8 demo restaurants, 72 dishes, coupons `ZAIKA50` / `FREEDEL`).
-- **Android (this stage):** splash, floating-pill bottom navigation
-  (Delivery / Search / Orders / Profile), home wired to the real API
-  (location header, rotating search hint, VEG mode, offer banner carousel,
-  category tiles, filter/sort chips, recommended restaurant grid),
-  grouped search with recent searches, restaurant page with menu sections
-  and dish customisation sheet, cart with coupon + rider tip + server
-  quote, OTP login, dark theme (first-class) + light theme, in-app
-  Server URL setting for phone testing.
-- **Not yet (honest):** placing orders / checkout, partner modes, live
-  tracking — Stage 2/3. Nothing is faked in the UI; screens say so plainly.
+- **Customer:** addresses (Home/Work/Other, default, GPS lat/lng), checkout
+  with COD (UPI shown disabled — awaiting Razorpay credentials), idempotent
+  order placement, orders list, live tracking screen with a real
+  OpenStreetMap map (osmdroid tiles + OSRM route; Google Maps can replace
+  it when a key is provided), status timeline, rider card + call, cancel,
+  reorder, rate/review, notifications inbox (push/FCM awaiting credentials).
+- **Restaurant partner mode** (role RESTAURANT): live order queue
+  (accept/reject/preparing/ready), menu availability + price edit,
+  open/closed toggle, today stats.
+- **Rider mode** (role RIDER): online toggle, available deliveries,
+  accept/picked-up/delivered with COD collection, real device GPS
+  (LocationManager, no Play Services) pinged to the backend while the
+  rider screen is open — no background tracking, no simulated movement —
+  earnings from real delivery fees + tips.
+- **Admin web:** live orders board + order detail + manual rider
+  assignment, users, restaurant open/close, OTP outbox, dashboard.
+- Backend full loop verified live end-to-end (57/57 checks): OTP login →
+  cart → quote → COD order → partner accept/preparing/ready → rider
+  accept → GPS ping visible to customer → picked up → on the way →
+  delivered/COD collected → review → earnings/notifications/admin board.
+  Android compile proof is CI (local Gradle blocked on the build VM).
+
+### Phone test script (see map + rider tracking)
+
+Demo logins (OTP codes appear in Admin → OTP outbox, SMS awaiting
+credentials): customer `+919999900001`, restaurant owner `+919999900002`,
+rider `+919999900003`, admin `admin@zaika.demo` / `zaika-admin-demo`.
+
+1. Install the new APK, set Profile → Server to the backend tunnel URL.
+2. Login as customer, add items, Checkout → pick/add address (tap
+   "Use current location" for real GPS coords) → Place Order (COD).
+3. Logout, login as owner `+919999900002` → Profile → Partner mode →
+   Accept → Start preparing → Mark ready.
+4. Logout, login as rider `+919999900003` → Profile → Rider mode →
+   allow location, go Online → Accept the delivery → Picked up.
+   Keep the app open and walk/drive a little — your real GPS is pinged.
+5. Logout, login as customer → Orders → Track: the map shows restaurant,
+   your address and the moving rider marker with route + timeline.
+   (One phone works by switching accounts; two phones show it live.)
+6. As rider: Delivered → confirm COD amount. As customer: rate the order.
 
 ## Run the backend
 
@@ -104,7 +129,9 @@ pushes fine. Fallback (2 minutes, one time):
   COD is the intended day-1 method when ordering lands.
 - **SMS OTP:** no provider yet; codes go to the admin OTP outbox for
   manual delivery during testing.
-- **Maps / Places / routing:** ETA is an estimate (prep + rider leg).
+- **Maps:** OpenStreetMap (osmdroid) + OSRM routing work now without a
+  key; Google Maps/Places can replace them when a key is provided.
+  ETA is an honest estimate (prep + haversine travel).
 - **Push notifications (FCM):** not integrated yet.
 
 ## Roadmap

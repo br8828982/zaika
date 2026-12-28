@@ -27,7 +27,10 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -39,6 +42,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,83 +61,26 @@ import com.zaika.app.ui.AppViewModel
 import com.zaika.app.ui.UiState
 import com.zaika.app.ui.components.SectionTitle
 import com.zaika.app.ui.theme.LocalZaikaTokens
+import com.zaika.app.ui.theme.ZaikaColors
 import com.zaika.app.ui.theme.ZaikaRadius
 import com.zaika.app.ui.theme.ZaikaSpacing
 import kotlinx.coroutines.launch
 
 @Composable
-fun OrdersScreen(
-    state: UiState,
-    onLoginClick: () -> Unit,
-    onBrowse: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalZaikaTokens.current
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 150.dp)
-    ) {
-        item {
-            Spacer(Modifier.height(ZaikaSpacing.md))
-            SectionTitle("Your orders")
-            Spacer(Modifier.height(ZaikaSpacing.md))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ZaikaSpacing.screenPadding)
-                    .clip(RoundedCornerShape(ZaikaRadius.card))
-                    .background(tokens.card)
-                    .border(1.dp, tokens.border, RoundedCornerShape(ZaikaRadius.card))
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Filled.ReceiptLong, contentDescription = null,
-                    tint = tokens.accent, modifier = Modifier.size(44.dp)
-                )
-                Spacer(Modifier.height(12.dp))
-                if (!state.isLoggedIn) {
-                    Text(
-                        "Login to see your orders",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = tokens.textPrimary
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Order history, live tracking and reorder will live here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = tokens.textSecondary
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Button(onClick = onLoginClick) { Text("Login with OTP") }
-                } else {
-                    Text(
-                        "No orders yet",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = tokens.textPrimary
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Ordering opens in Stage 2 (customer core). " +
-                            "Your cart and bill already work end to end.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = tokens.textSecondary
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Button(onClick = onBrowse) { Text("Browse restaurants") }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun ProfileScreen(
     state: UiState,
     viewModel: AppViewModel,
+    onAddresses: () -> Unit,
+    onNotifications: () -> Unit,
+    onPartnerMode: () -> Unit,
+    onRiderMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalZaikaTokens.current
+    // Keep the notifications badge honest.
+    LaunchedEffect(state.isLoggedIn) {
+        if (state.isLoggedIn) viewModel.loadNotifications(silent = true)
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 150.dp),
@@ -150,6 +97,17 @@ fun ProfileScreen(
                 LoginCard(viewModel)
             }
         }
+        if (state.isLoggedIn) {
+            item {
+                AccountEntriesCard(
+                    state = state,
+                    onAddresses = onAddresses,
+                    onNotifications = onNotifications,
+                    onPartnerMode = onPartnerMode,
+                    onRiderMode = onRiderMode
+                )
+            }
+        }
         item {
             SettingsCard(state, viewModel)
         }
@@ -158,9 +116,10 @@ fun ProfileScreen(
         }
         item {
             Text(
-                "Zaika 0.1.0 · Stage 1 foundation\n" +
-                    "Payments (UPI/Razorpay), SMS OTP, maps and push notifications " +
-                    "are awaiting credentials — labelled honestly, never faked.",
+                "Zaika 0.2.0 · Ordering, tracking, partner & rider modes\n" +
+                    "UPI/Razorpay, SMS OTP and push notifications (FCM) are " +
+                    "awaiting credentials — labelled honestly, never faked. " +
+                    "Maps are real OpenStreetMap.",
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.textSecondary,
                 modifier = Modifier.padding(horizontal = ZaikaSpacing.screenPadding)
@@ -385,6 +344,122 @@ private fun LoginCard(viewModel: AppViewModel) {
     }
 }
 
+
+/** Single entry point per function: addresses, notifications, role modes. */
+@Composable
+private fun AccountEntriesCard(
+    state: UiState,
+    onAddresses: () -> Unit,
+    onNotifications: () -> Unit,
+    onPartnerMode: () -> Unit,
+    onRiderMode: () -> Unit
+) {
+    val tokens = LocalZaikaTokens.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ZaikaSpacing.screenPadding)
+            .clip(RoundedCornerShape(ZaikaRadius.card))
+            .background(tokens.card)
+            .border(1.dp, tokens.border, RoundedCornerShape(ZaikaRadius.card))
+            .padding(vertical = 6.dp)
+    ) {
+        EntryRow(
+            icon = Icons.Filled.Place,
+            title = "Saved addresses",
+            subtitle = "Home, work and more for checkout",
+            badgeCount = 0,
+            onClick = onAddresses
+        )
+        EntryDivider()
+        EntryRow(
+            icon = Icons.Filled.Notifications,
+            title = "Notifications",
+            subtitle = "Order updates inbox (push awaiting credentials)",
+            badgeCount = state.unreadCount,
+            onClick = onNotifications
+        )
+        if (state.userRole.equals("RESTAURANT", ignoreCase = true)) {
+            EntryDivider()
+            EntryRow(
+                icon = Icons.Filled.Storefront,
+                title = "Partner mode",
+                subtitle = "Live orders, menu and restaurant open/close",
+                badgeCount = state.partnerActiveOrders.size,
+                onClick = onPartnerMode
+            )
+        }
+        if (state.userRole.equals("RIDER", ignoreCase = true)) {
+            EntryDivider()
+            EntryRow(
+                icon = Icons.Filled.TwoWheeler,
+                title = "Rider mode",
+                subtitle = "Go online, accept deliveries, earnings",
+                badgeCount = 0,
+                onClick = onRiderMode
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryDivider() {
+    val tokens = LocalZaikaTokens.current
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(1.dp)
+            .background(tokens.border)
+    )
+}
+
+@Composable
+private fun EntryRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    badgeCount: Int,
+    onClick: () -> Unit
+) {
+    val tokens = LocalZaikaTokens.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = tokens.primary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+        }
+        if (badgeCount > 0) {
+            Box(
+                Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(ZaikaColors.Amber),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    badgeCount.toString(),
+                    color = Color(0xFF3B2503),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null,
+            tint = tokens.textSecondary, modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
 @Composable
 private fun SettingsCard(state: UiState, viewModel: AppViewModel) {
     val tokens = LocalZaikaTokens.current
@@ -409,24 +484,6 @@ private fun SettingsCard(state: UiState, viewModel: AppViewModel) {
                         checkedThumbColor = Color.White,
                         checkedTrackColor = tokens.primary
                     )
-                )
-            }
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(1.dp)
-                .background(tokens.border)
-        )
-        SettingRow(
-            icon = Icons.Filled.ReceiptLong,
-            title = "Orders & tracking",
-            subtitle = "Arrives with Stage 2 customer core",
-            trailing = {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null,
-                    tint = tokens.textSecondary, modifier = Modifier.size(16.dp)
                 )
             }
         )
