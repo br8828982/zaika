@@ -114,7 +114,7 @@ private suspend fun fetchOsrmRoute(from: LatLng, to: LatLng): List<LatLng>? =
                 "?overview=full&geometries=geojson"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "Zaika/0.3.0 (Android)")
+                .header("User-Agent", "Zaika/0.3.1 (Android)")
                 .build()
             osrmClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null

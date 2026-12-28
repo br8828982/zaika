@@ -13,10 +13,15 @@ android {
         applicationId = "com.zaika.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+        // MapLibre ships a native engine per CPU architecture; a universal APK
+        // carries all of them (~37 MB). Direct-install test APKs target
+        // arm64-v8a (virtually every phone since 2019). Play Store AAB builds
+        // split per device automatically, so no user downloads the rest.
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     buildTypes {
