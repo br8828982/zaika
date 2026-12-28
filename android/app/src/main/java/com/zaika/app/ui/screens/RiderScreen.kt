@@ -65,7 +65,7 @@ import com.zaika.app.ui.components.LatLng
 import com.zaika.app.ui.components.LoadingState
 import com.zaika.app.ui.components.MapMarker
 import com.zaika.app.ui.components.MarkerKind
-import com.zaika.app.ui.components.OsmMap
+import com.zaika.app.ui.components.ZaikaMap
 import com.zaika.app.ui.components.PrimaryButton
 import com.zaika.app.ui.components.ScreenHeader
 import com.zaika.app.ui.components.StatusChip
@@ -527,7 +527,7 @@ private fun ActiveDeliveryCard(
 
     Column {
         if (markers.isNotEmpty()) {
-            OsmMap(
+            ZaikaMap(
                 markers = markers,
                 routeFrom = myFix,
                 routeTo = if (pickedUp) customerPos else restaurantPos,

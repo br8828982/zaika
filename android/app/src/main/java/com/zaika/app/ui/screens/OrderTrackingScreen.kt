@@ -58,7 +58,7 @@ import com.zaika.app.ui.components.LoadingState
 import com.zaika.app.ui.components.MapMarker
 import com.zaika.app.ui.components.MarkerKind
 import com.zaika.app.ui.components.OrderBillRows
-import com.zaika.app.ui.components.OsmMap
+import com.zaika.app.ui.components.ZaikaMap
 import com.zaika.app.ui.components.PrimaryButton
 import com.zaika.app.ui.components.ScreenHeader
 import com.zaika.app.ui.components.StarRating
@@ -182,7 +182,7 @@ private fun OrderDetailContent(
 
     Column(Modifier.fillMaxSize()) {
         if (markers.isNotEmpty()) {
-            OsmMap(
+            ZaikaMap(
                 markers = markers,
                 routeFrom = routeFrom,
                 routeTo = routeTo,

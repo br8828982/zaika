@@ -116,7 +116,7 @@ fun ProfileScreen(
         }
         item {
             Text(
-                "Zaika 0.2.1 · Ordering, tracking, partner & rider modes\n" +
+                "Zaika 0.3.0 · Ordering, tracking, partner & rider modes\n" +
                     "UPI/Razorpay, SMS OTP and push notifications (FCM) are " +
                     "awaiting credentials — labelled honestly, never faked. " +
                     "Maps are real OpenStreetMap.",
