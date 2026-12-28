@@ -13,15 +13,10 @@ android {
         applicationId = "com.zaika.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
-        // MapLibre ships a native engine per CPU architecture; a universal APK
-        // carries all of them (~37 MB). Direct-install test APKs target
-        // arm64-v8a (virtually every phone since 2019). Play Store AAB builds
-        // split per device automatically, so no user downloads the rest.
-        ndk { abiFilters += "arm64-v8a" }
     }
 
     buildTypes {
@@ -75,9 +70,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
-    // Modern vector maps: MapLibre + OpenFreeMap styles (no API key,
-    // no Google Maps / Play Services). Google Maps can replace later.
-    implementation("org.maplibre.gl:android-sdk:11.13.5")
+    // Real OpenStreetMap tiles + overlays (no Google Maps / Play Services).
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     testImplementation("junit:junit:4.13.2")
 }

@@ -22,9 +22,8 @@ docs/       Architecture, API contract summary, roadmap
 - **Customer:** addresses (Home/Work/Other, default, GPS lat/lng), checkout
   with COD (UPI shown disabled — awaiting Razorpay credentials), idempotent
   order placement, orders list, live tracking screen with a real
-  modern vector map (MapLibre + OpenFreeMap liberty/dark styles, no API
-  key; OSRM route; bike-icon rider marker rotated by real GPS bearing;
-  Google Maps can replace it when a key is provided), status timeline, rider card + call, cancel,
+  OpenStreetMap map (osmdroid tiles + OSRM route; Google Maps can replace
+  it when a key is provided), status timeline, rider card + call, cancel,
   reorder, rate/review, notifications inbox (push/FCM awaiting credentials).
 - **Restaurant partner mode** (role RESTAURANT): live order queue
   (accept/reject/preparing/ready), menu availability + price edit,
@@ -130,10 +129,8 @@ pushes fine. Fallback (2 minutes, one time):
   COD is the intended day-1 method when ordering lands.
 - **SMS OTP:** no provider yet; codes go to the admin OTP outbox for
   manual delivery during testing.
-- **Maps:** MapLibre Android SDK + OpenFreeMap vector styles
-  (liberty light / dark, matching app theme) + OSRM routing work now
-  without a key or billing; Google Maps/Places can replace them later
-  when the owner provides a Google API key.
+- **Maps:** OpenStreetMap (osmdroid) + OSRM routing work now without a
+  key; Google Maps/Places can replace them when a key is provided.
   ETA is an honest estimate (prep + haversine travel).
 - **Push notifications (FCM):** not integrated yet.
 

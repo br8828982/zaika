@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,23 +43,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zaika.app.data.Nominatim
 import com.zaika.app.data.PickedLocation
 import com.zaika.app.ui.theme.LocalZaikaTokens
 import com.zaika.app.ui.theme.ZaikaRadius
 import com.zaika.app.ui.theme.ZaikaSpacing
 import kotlinx.coroutines.delay
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng as MLatLng
+import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.TilesOverlay
+import java.io.File
 
 /**
- * Zomato-style location picker: full-screen MapLibre/OpenFreeMap vector map, fixed centre
+ * Zomato-style location picker: full-screen OpenStreetMap, fixed centre
  * pin (map moves under it), debounced Nominatim reverse geocoding on
  * settle, place search, and a real-GPS "current location" button.
  * If reverse geocoding fails the card shows raw coordinates — an
@@ -84,7 +96,9 @@ private fun LocationPickerContent(
     onDismiss: () -> Unit,
     onConfirm: (PickedLocation) -> Unit
 ) {
+    val context = LocalContext.current
     val tokens = LocalZaikaTokens.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     // Kolkata is only the opening camera when nothing is known yet;
     // the pin/address always come from the real map centre.
@@ -99,21 +113,54 @@ private fun LocationPickerContent(
     var centredOnGps by remember { mutableStateOf(false) }
     val deviceLocation = rememberDeviceLocation(active = true)
 
-    val holder = remember { ZaikaMapHolder() }
-    holder.onCameraIdle = { centre = it }
-    val mapView = rememberZaikaMapView(
-        dark = tokens.isDark,
-        holder = holder,
-        initialTarget = startPoint,
-        initialZoom = if (initial != null) 16.0 else 12.0,
-        onStyleReady = {}
-    )
+    val mapView = remember {
+        val config = Configuration.getInstance()
+        config.userAgentValue = "Zaika/0.2.1 (Android)"
+        val basePath = File(context.cacheDir, "osmdroid")
+        config.osmdroidBasePath = basePath
+        config.osmdroidTileCache = File(basePath, "tiles")
+        MapView(context).apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            setMultiTouchControls(true)
+            setTilesScaledToDpi(true)
+            minZoomLevel = 4.0
+            maxZoomLevel = 19.0
+            controller.setZoom(if (initial != null) 16.0 else 12.0)
+            controller.setCenter(GeoPoint(startPoint.lat, startPoint.lng))
+            zoomController.setVisibility(
+                org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER
+            )
+            addMapListener(object : MapListener {
+                override fun onScroll(event: ScrollEvent?): Boolean {
+                    val c = mapCenter
+                    centre = LatLng(c.latitude, c.longitude)
+                    return false
+                }
+
+                override fun onZoom(event: ZoomEvent?): Boolean = false
+            })
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        mapView.onResume()
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onDetach()
+        }
+    }
 
     fun moveTo(point: LatLng, zoom: Double = 16.0) {
-        holder.map?.animateCamera(
-            CameraUpdateFactory.newLatLngZoom(MLatLng(point.lat, point.lng), zoom),
-            650
-        )
+        mapView.controller.animateTo(GeoPoint(point.lat, point.lng), zoom, 600L)
         centre = point
     }
 
@@ -163,7 +210,12 @@ private fun LocationPickerContent(
     ) {
         AndroidView(
             factory = { mapView },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            update = { map ->
+                map.overlayManager.tilesOverlay.setColorFilter(
+                    if (tokens.isDark) TilesOverlay.INVERT_COLORS else null
+                )
+            }
         )
 
         // Fixed centre pin; tip sits on the map centre.
@@ -185,7 +237,7 @@ private fun LocationPickerContent(
         )
 
         Text(
-            "© OpenFreeMap © OpenStreetMap contributors",
+            "© OpenStreetMap contributors",
             color = Color.Black.copy(alpha = 0.75f),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier

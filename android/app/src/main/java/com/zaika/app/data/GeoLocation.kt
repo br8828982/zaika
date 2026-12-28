@@ -37,7 +37,7 @@ data class PickedLocation(
 }
 
 object Nominatim {
-    private const val USER_AGENT = "Zaika/0.3.1 (Android food delivery app)"
+    private const val USER_AGENT = "Zaika/0.2.2 (Android food delivery app)"
 
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
